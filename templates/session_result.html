@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, xpbar with context %}
+{% block title %}Workout saved · GymLadder{% endblock %}
+{% block content %}
+<section class="card result">
+  <h1>Workout saved</h1>
+  <p class="muted">{{ r.set_count }} sets · {{ '{:,.0f}'.format(r.volume) }} lb volume · <strong>+{{ r.xp_after - r.xp_before }} XP</strong> total ({{ r.set_xp }} from sets)</p>
+  {% if r.level_after > r.level_before %}
+    <div class="levelup">Level up! {{ r.level_before }} → {{ r.level_after }}</div>
+  {% endif %}
+  {{ xpbar(r.xp_after) }}
+</section>
+
+<div class="cols">
+  <section>
+    <h2>Rank changes</h2>
+    {% for pr in r.promotions %}
+    <article class="card promo">
+      <strong>{{ pr.exercise }}</strong>
+      <div class="promo-row">
+        <span class="badge {{ tier_class(pr.old_tier) }}">{{ pr.old }}</span>
+        <span class="arrow">→</span>
+        <span class="badge {{ tier_class(pr.new_tier) }}">{{ pr.new }}</span>
+        <span class="xp-pill">+{{ pr.xp }} XP</span>
+      </div>
+    </article>
+    {% else %}
+    <p class="muted">No rank-ups this time. Your profile shows what the next rank needs.</p>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Quests and goals</h2>
+    {% for q in r.quests %}
+    <article class="card quest done"><div class="goal-top"><strong>Quest complete: {{ q.title }}</strong> <span class="xp-pill">+{{ q.xp }} XP</span></div></article>
+    {% endfor %}
+    {% for gl in r.goals %}
+    <article class="card goal"><div class="goal-top"><strong>Coach goal achieved: {{ gl.exercise_name }} {{ gl.target_sets }} × {{ gl.target_reps }}{% if gl.target_weight_lbs %} @ {{ w(gl.target_weight_lbs) }} lb{% endif %}</strong><span class="chip chip-achieved">Achieved</span></div></article>
+    {% endfor %}
+    {% if not r.quests and not r.goals %}<p class="muted">Nothing completed this session.</p>{% endif %}
+  </section>
+</div>
+
+<p class="actions">
+  <a class="btn" href="{{ url_for('player_profile', pid=p.player_id) }}">Back to profile</a>
+  <a class="btn ghost" href="{{ url_for('history', pid=p.player_id) }}">See history</a>
+</p>
+<p class="hint">Each SetLogs INSERT fired <code>trg_SetLogs_AwardXPAndRankUp</code> and <code>trg_SetLogs_CheckGoals</code>; open “Show SQL” to see the statements.</p>
+{% endblock %}

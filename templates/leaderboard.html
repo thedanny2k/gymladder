@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge with context %}
+{% block title %}Leaderboard · GymLadder{% endblock %}
+{% block content %}
+<h1>Leaderboard</h1>
+<div class="cols wide-left">
+  <section>
+    <h2>Rank by lift</h2>
+    <div class="tabs">
+      {% for e in exercises %}
+      <a class="{{ 'on' if e.exercise_id == ex_id }}" href="{{ url_for('leaderboard', pid=p.player_id, exercise=e.exercise_id, days=days) }}">{{ e.exercise_name }}</a>
+      {% endfor %}
+    </div>
+    <table class="table">
+      <thead><tr><th>#</th><th>Player</th><th>Rank</th><th>Best</th><th>Since</th></tr></thead>
+      <tbody>
+      {% for row in rank_board %}
+      <tr class="{{ 'me' if row.player_id == p.player_id }}">
+        <td>{{ row.place }}</td><td>{{ row.username }}</td><td>{{ badge(row.tier_name, row.division, 'sm') }}</td>
+        <td>{% if row.best_weight is none %}-{% elif row.is_bodyweight %}{{ row.best_reps }} reps{% else %}{{ w(row.best_weight) }} lb{% endif %}</td>
+        <td class="muted">{{ row.ranked_since[:10] }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Profile XP</h2>
+    <table class="table">
+      <thead><tr><th>#</th><th>Player</th><th>Level</th><th>XP</th></tr></thead>
+      <tbody>
+      {% for row in xp_board %}
+      <tr class="{{ 'me' if row.player_id == p.player_id }}"><td>{{ row.place }}</td><td>{{ row.username }}</td><td>{{ row.profile_level }}</td><td class="num">{{ '{:,}'.format(row.total_xp) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="spread"><h2>Volume, last {{ days }} days</h2>
+      <form method="get" class="row">
+        <input type="hidden" name="exercise" value="{{ ex_id }}">
+        <select name="days" onchange="this.form.submit()" style="width:auto">
+          {% for d in [7, 14, 30, 90] %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }} days</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+    <table class="table">
+      <thead><tr><th>Player</th><th>Sessions</th><th>Volume (lb)</th></tr></thead>
+      <tbody>
+      {% for row in volume_board %}
+      <tr class="{{ 'me' if row.player_id == p.player_id }}"><td>{{ row.username }}</td><td>{{ row.sessions }}</td><td class="num">{{ '{:,.0f}'.format(row.volume) }}</td></tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">Nobody has lifted in this window.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress with context %}
+{% block title %}Quests · GymLadder{% endblock %}
+{% block content %}
+<h1>Quests</h1>
+<div class="cols">
+  <section>
+    <h2>Your quests</h2>
+    {% for q in mine %}
+    <article class="card quest {{ 'done' if q.completed_at }}">
+      <div class="goal-top"><strong>{{ q.title }}</strong><span class="xp-pill">+{{ q.xp_reward }} XP</span></div>
+      {{ progress(100 if q.completed_at else q.pct) }}
+      <div class="spread">
+        <div class="muted small">
+          {% if q.completed_at %}Completed {{ q.completed_at[:10] }}
+          {% else %}{{ '{:,.0f}'.format(q.progress) }} / {{ '{:,.0f}'.format(q.target_value) }} {{ quest_units[q.quest_type] }} · {{ q.start_date }} to {{ q.end_date }}{% if q.end_date < today %} · ended{% endif %}{% endif %}
+        </div>
+        {% if not q.completed_at %}
+        <form method="post" action="{{ url_for('abandon_quest', pid=p.player_id, qid=q.quest_id) }}" style="margin:0">
+          <button class="btn small ghost">Abandon</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% else %}
+    <p class="muted">You haven't accepted any quests yet.</p>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Available</h2>
+    {% for q in available %}
+    <article class="card quest">
+      <div class="goal-top"><strong>{{ q.title }}</strong><span class="xp-pill">+{{ q.xp_reward }} XP</span></div>
+      <div class="muted small">{{ '{:,.0f}'.format(q.target_value) }} {{ quest_units[q.quest_type] }} · {{ q.start_date }} to {{ q.end_date }} · {{ q.taken_by }} player{{ '' if q.taken_by == 1 else 's' }} in</div>
+      <form method="post" action="{{ url_for('accept_quest', pid=p.player_id, qid=q.quest_id) }}"><button class="btn small">Accept</button></form>
+    </article>
+    {% else %}
+    <p class="muted">No open quests right now.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, xpbar, progress, goal_status, stars, requirement with context %}
+{% block title %}{{ p.username }} · GymLadder{% endblock %}
+{% block content %}
+<section class="card profile">
+  <div class="profile-main">
+    <div class="avatar">{{ p.username[:1] | upper }}</div>
+    <div>
+      <h1>{{ p.username }}</h1>
+      <div class="muted">{{ w(p.body_weight_lbs) }} lb · joined {{ p.join_date }} · {{ p.sessions_logged }} sessions · {{ p.coach_name }}
+        · <span class="chip {{ 'chip-achieved' if p.activity_status == 'Active' else '' }}">{{ p.activity_status }}</span></div>
+    </div>
+    <a class="btn" href="{{ url_for('log_workout', pid=p.player_id) }}">Log workout</a>
+  </div>
+  {{ xpbar(p.total_xp) }}
+</section>
+
+{% if closest %}
+<h2>Closest to a rank-up</h2>
+<div class="closest">
+  {% for c in closest %}
+  <article class="card">
+    <div class="lift-top"><span class="ex-name">{{ c.exercise_name }}</span>{{ badge(c.next_tier, c.next_division, 'sm') }}</div>
+    <div class="small">Needs {{ requirement(c.next_sets, c.next_reps, c.next_weight) }} in one session</div>
+    {{ progress(c.pct if c.pct < 100 else 100) }}
+    <div class="muted small">{% if c.gap > 0 %}{{ w(c.gap) }} {{ c.unit }} to go{% else %}Ready now{% endif %} · +{{ c.next_promotion_xp }} XP on promotion</div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>Rank on each lift</h2>
+<div class="grid lifts">
+  {% for l in lifts %}
+  <article class="card lift {{ tier_class(l.tier_name) }}">
+    <div class="lift-top">
+      <span class="ex-name">{{ l.exercise_name }}</span>
+      {{ badge(l.tier_name, l.division) }}
+    </div>
+    <div class="muted small">
+      {% if l.best_weight is not none %}
+        Best: {% if l.is_bodyweight %}{{ l.best_reps }} reps{% else %}{{ w(l.best_weight) }} lb{% endif %}
+      {% else %}Not logged yet{% endif %}
+      · since {{ l.ranked_since[:10] }}
+    </div>
+    {% if l.next_tier %}
+    <div class="next">
+      <span class="label">Next</span> {{ badge(l.next_tier, l.next_division, 'sm') }}
+      <span>{{ requirement(l.next_sets, l.next_reps, l.next_weight) }}</span>
+    </div>
+    {% else %}
+    <div class="next"><span class="label">Top rank reached</span></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+<div class="cols">
+  <section>
+    <h2>Coach goals</h2>
+    {% for gl in goals[:4] %}
+    <article class="card goal">
+      <div class="goal-top"><strong>{{ gl.exercise_name }}: {{ gl.target_sets }} × {{ gl.target_reps }}{% if gl.target_weight_lbs %} @ {{ w(gl.target_weight_lbs) }} lb{% endif %}</strong>{{ goal_status(gl.status) }}</div>
+      <div class="muted small">From {{ gl.coach_name }} · due {{ gl.due_date }}</div>
+      {% if gl.message %}<p class="note">{{ gl.message }}</p>{% endif %}
+    </article>
+    {% else %}
+    <p class="muted">No goals yet.{% if not p.coach_id %} Players get goals once a coach adds them to a roster.{% endif %}</p>
+    {% endfor %}
+
+    <h2>Recent coach feedback</h2>
+    {% for f in feedback %}
+    <article class="card feedback">
+      <div class="goal-top"><span class="muted small">Session on {{ f.started_at[:10] }}</span>{{ stars(f.coach_rating) }}</div>
+      <p>{{ f.coach_comment }}</p>
+    </article>
+    {% else %}
+    <p class="muted">No feedback yet.</p>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2>Quests</h2>
+    {% for q in quests if not q.completed_at %}
+    <article class="card quest">
+      <div class="goal-top"><strong>{{ q.title }}</strong><span class="xp-pill">+{{ q.xp_reward }} XP</span></div>
+      {{ progress(q.pct) }}
+      <div class="muted small">{{ '{:,.0f}'.format(q.progress) }} / {{ '{:,.0f}'.format(q.target_value) }} {{ quest_units[q.quest_type] }} · ends {{ q.end_date }}</div>
+    </article>
+    {% else %}
+    <p class="muted">No quests in progress. <a href="{{ url_for('quests', pid=p.player_id) }}">Browse quests</a></p>
+    {% endfor %}
+
+    <h2>Personal records</h2>
+    <table class="table">
+      <thead><tr><th>Lift</th><th>Best set</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+      <tr><td>{{ r.exercise_name }}</td><td>{% if r.is_bodyweight and not r.weight_lbs %}{{ r.reps_completed }} reps{% else %}{{ w(r.weight_lbs) }} lb × {{ r.reps_completed }}{% endif %}</td><td class="muted">{{ r.started_at[:10] }}</td></tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">Log a workout to set your first records.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>Account</h2>
+    <form class="card goal-form" method="post" action="{{ url_for('update_body_weight', pid=p.player_id) }}">
+      <div class="form-row">
+        <label>Body weight (lb) <input name="body_weight_lbs" type="number" step="0.1" min="1" max="999" value="{{ w(p.body_weight_lbs) }}" required></label>
+      </div>
+      <button class="btn small">Update body weight</button>
+      <p class="hint">Rank requirements are multiples of body weight, so they update with it.</p>
+    </form>
+    <details class="danger-zone">
+      <summary>Delete account</summary>
+      <form class="card goal-form" method="post" action="{{ url_for('delete_player', pid=p.player_id) }}">
+        <label>Type <b>{{ p.username }}</b> to confirm <input name="confirm" autocomplete="off" required></label>
+        <button class="btn small danger">Delete {{ p.username }} and all workouts</button>
+      </form>
+    </details>
+  </section>
+</div>
+{% endblock %}

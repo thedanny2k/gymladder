@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Log workout · GymLadder{% endblock %}
+{% block content %}
+<h1>Log a workout</h1>
+<p class="muted">Add one row per set. For pull-ups, enter any extra weight you wore (0 for bodyweight).</p>
+
+<form method="post" class="card log-form">
+  <table class="sets-table">
+    <thead><tr><th>#</th><th>Exercise</th><th>Reps</th><th>Weight (lb)</th><th></th></tr></thead>
+    <tbody id="rows">
+      {% for i in range(3) %}
+      <tr>
+        <td class="num"></td>
+        <td><select name="exercise_id">
+          {% for e in exercises %}<option value="{{ e.exercise_id }}">{{ e.exercise_name }}</option>{% endfor %}
+        </select></td>
+        <td><input name="reps" type="number" min="1" value="5" required></td>
+        <td><input name="weight" type="number" min="0" step="2.5" value="0"></td>
+        <td><button type="button" class="icon-btn remove" aria-label="Remove set">×</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="row-actions">
+    <button type="button" class="btn ghost small" id="add">+ Add set</button>
+    <button type="button" class="btn ghost small" id="dup">Duplicate last set</button>
+  </div>
+  <div class="form-row">
+    <label>Duration (min) <input name="duration" type="number" min="1" placeholder="60"></label>
+    <label class="grow">Notes <input name="notes" placeholder="How did it feel?"></label>
+  </div>
+  <button class="btn">Save workout</button>
+</form>
+
+<script>
+  const rows = document.getElementById('rows');
+  const renumber = () => [...rows.rows].forEach((r, i) => r.querySelector('.num').textContent = i + 1);
+  const addRow = (copyFrom) => {
+    const src = copyFrom || rows.rows[rows.rows.length - 1];
+    const row = src.cloneNode(true);
+    row.querySelector('select').value = src.querySelector('select').value;
+    rows.appendChild(row);
+    renumber();
+  };
+  document.getElementById('add').onclick = () => addRow();
+  document.getElementById('dup').onclick = () => addRow(rows.rows[rows.rows.length - 1]);
+  rows.addEventListener('click', (e) => {
+    if (e.target.classList.contains('remove') && rows.rows.length > 1) {
+      e.target.closest('tr').remove();
+      renumber();
+    }
+  });
+  renumber();
+</script>
+{% endblock %}

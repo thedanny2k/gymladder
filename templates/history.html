@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import session_card with context %}
+{% block title %}History · GymLadder{% endblock %}
+{% block content %}
+<h1>Workout history</h1>
+<form class="filters" method="get">
+  <label>Lift
+    <select name="exercise">
+      <option value="">All lifts</option>
+      {% for e in exercises %}<option value="{{ e.exercise_id }}" {{ 'selected' if f.exercise_id == e.exercise_id }}>{{ e.exercise_name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>From <input type="date" name="from" value="{{ f.date_from or '' }}"></label>
+  <label>To <input type="date" name="to" value="{{ f.date_to or '' }}"></label>
+  <button class="btn small">Filter</button>
+  <a class="btn small ghost" href="{{ url_for('history', pid=p.player_id) }}">Clear</a>
+</form>
+
+<div class="stats">
+  <div class="stat"><b>{{ totals.sessions }}</b><span>Sessions</span></div>
+  <div class="stat"><b>{{ totals.sets }}</b><span>Sets</span></div>
+  <div class="stat"><b>{{ '{:,.0f}'.format(totals.volume) }}</b><span>lb volume</span></div>
+  <div class="stat"><b>{{ '{:,}'.format(totals.xp) }}</b><span>XP from sets</span></div>
+  <div class="stat"><b>{{ totals.avg_minutes | int if totals.avg_minutes else '-' }}</b><span>Avg minutes</span></div>
+</div>
+{% if totals.sessions > cards | length %}<p class="hint">Showing the latest {{ cards | length }} of {{ totals.sessions }} sessions.</p>{% endif %}
+
+{% for card in cards %}
+  {{ session_card(card, player=p) }}
+{% else %}
+  <p class="muted">No workouts match. <a href="{{ url_for('log_workout', pid=p.player_id) }}">Log one.</a></p>
+{% endfor %}
+{% endblock %}
