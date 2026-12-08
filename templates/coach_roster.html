@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge with context %}
+{% block title %}Roster · GymLadder{% endblock %}
+{% block content %}
+<h1>Coach {{ c.first_name }} {{ c.last_name }}</h1>
+<p class="muted">{{ c.certification }} · {{ c.specialty }} · {{ roster | length }} player{{ '' if roster | length == 1 else 's' }} on your roster</p>
+
+<table class="table">
+  <thead><tr><th>Player</th><th>Best rank</th><th>Level</th><th>Sessions</th><th>Last workout</th><th>Status</th><th>To review</th><th>Goals</th><th>Avg rating</th><th></th></tr></thead>
+  <tbody>
+  {% for pl in roster %}
+  <tr>
+    <td><strong>{{ pl.username }}</strong></td>
+    <td>{{ badge(pl.best_tier, pl.best_division, 'sm') }}</td>
+    <td>{{ pl.profile_level }}</td>
+    <td>{{ pl.sessions_logged }}</td>
+    <td>{{ pl.last_session[:10] if pl.last_session else '-' }}</td>
+    <td><span class="chip {{ 'chip-achieved' if pl.activity_status == 'Active' else '' }}">{{ pl.activity_status }}</span></td>
+    <td>{% if pl.to_review %}<span class="chip chip-active">{{ pl.to_review }}</span>{% else %}-{% endif %}</td>
+    <td>{{ pl.active_goals }}</td>
+    <td>{{ pl.avg_rating if pl.avg_rating is not none else '-' }}</td>
+    <td class="row">
+      <a class="btn small" href="{{ url_for('coach_player', cid=c.coach_id, pid=pl.player_id) }}">Open</a>
+      <form class="inline" method="post" action="{{ url_for('release_player', cid=c.coach_id, pid=pl.player_id) }}"
+            onsubmit="return confirm('Remove {{ pl.username }} from your roster? Your active goals for them are cancelled.');">
+        <button class="btn small ghost">Release</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10" class="muted">No players yet. Add one below.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="cols">
+  <section>
+    <h2>Recent workouts without feedback</h2>
+    {% for s in to_review %}
+    <article class="card">
+      <div class="spread">
+        <div><strong>{{ s.username }}</strong> <span class="muted small">{{ s.started_at[:16] }} · {{ s.set_count }} sets · {{ '{:,.0f}'.format(s.total_volume) }} lb</span></div>
+        <a class="btn small ghost" href="{{ url_for('coach_player', cid=c.coach_id, pid=s.player_id) }}#session-{{ s.session_id }}">Review</a>
+      </div>
+    </article>
+    {% else %}
+    <p class="muted">You're all caught up.</p>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Players without a coach</h2>
+    {% for pl in unassigned %}
+    <form class="card spread" method="post" action="{{ url_for('claim_player', cid=c.coach_id, pid=pl.player_id) }}">
+      <div><strong>{{ pl.username }}</strong> <span class="muted small">Level {{ pl.profile_level }} · {{ pl.sessions_logged }} sessions · {{ pl.activity_status }}</span></div>
+      <button class="btn small">Add to my roster</button>
+    </form>
+    {% else %}
+    <p class="muted">Every player has a coach.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

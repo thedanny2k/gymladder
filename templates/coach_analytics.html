@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Analytics · Coach{% endblock %}
+{% block content %}
+<h1>Roster analytics</h1>
+<p class="muted">Coach {{ c.first_name }}'s players only.</p>
+
+<div class="spread"><h2>Weekly volume, last {{ weeks }} weeks</h2>
+  <form method="get" class="row"><input type="hidden" name="days" value="{{ days }}">
+    <select name="weeks" onchange="this.form.submit()" style="width:auto">
+      {% for n in [2, 4, 8, 12] %}<option value="{{ n }}" {{ 'selected' if n == weeks }}>{{ n }} weeks</option>{% endfor %}
+    </select>
+  </form>
+</div>
+{% set top = (weekly | map(attribute='volume') | max) if weekly else 1 %}
+<table class="table">
+  <thead><tr><th>Player</th><th>Week of</th><th>Sessions</th><th>Volume (lb)</th><th></th><th>vs previous week</th></tr></thead>
+  <tbody>
+  {% for r in weekly %}
+  <tr>
+    <td>{{ r.username }}</td><td>{{ r.week_of }}</td><td>{{ r.sessions }}</td><td class="num">{{ '{:,.0f}'.format(r.volume) }}</td>
+    <td style="width:22%"><div class="minibar"><span style="width: {{ (100 * r.volume / top) | round(1) }}%"></span></div></td>
+    <td class="num">{% if r.change is none %}<span class="muted">-</span>{% elif r.change >= 0 %}<span class="up">+{{ '{:,.0f}'.format(r.change) }}</span>{% else %}<span class="down">{{ '{:,.0f}'.format(r.change) }}</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No workouts in this window.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="cols">
+  <section>
+    <div class="spread"><h2>No workout in {{ days }} days</h2>
+      <form method="get" class="row"><input type="hidden" name="weeks" value="{{ weeks }}">
+        <input type="number" name="days" min="1" max="365" value="{{ days }}" style="width:90px">
+        <button class="btn small ghost">Update</button>
+      </form>
+    </div>
+    <table class="table">
+      <thead><tr><th>Player</th><th>Last workout</th><th>Days since</th><th>Sessions</th></tr></thead>
+      <tbody>
+      {% for r in inactive %}
+      <tr><td><a href="{{ url_for('coach_player', cid=c.coach_id, pid=r.player_id) }}">{{ r.username }}</a></td>
+        <td>{{ r.last_session[:10] if r.last_session else 'Never' }}</td><td>{{ r.days_since if r.days_since is not none else '-' }}</td><td>{{ r.sessions_logged }}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Everyone has trained in the last {{ days }} days.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Rank distribution by lift</h2>
+    <table class="table pivot">
+      <thead><tr><th>Lift</th><th>Iron</th><th>Bronze</th><th>Silver</th><th>Gold</th><th>Plat.</th><th>Dia.+</th></tr></thead>
+      <tbody>
+      {% for r in dist %}
+      <tr><td>{{ r.exercise_name }}</td>
+        {% for k in ['iron', 'bronze', 'silver', 'gold', 'platinum', 'diamond_plus'] %}<td class="{{ 'zero' if r[k] == 0 }}">{{ r[k] }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

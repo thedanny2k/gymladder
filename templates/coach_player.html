@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, xpbar, goal_status, session_card, requirement with context %}
+{% block title %}{{ p.username }} · Coach view{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('coach_roster', cid=c.coach_id) }}">← Roster</a></p>
+<section class="card profile">
+  <div class="profile-main">
+    <div class="avatar">{{ p.username[:1] | upper }}</div>
+    <div><h1>{{ p.username }}</h1><div class="muted">{{ w(p.body_weight_lbs) }} lb · joined {{ p.join_date }} · {{ p.sessions_logged }} sessions · {{ p.activity_status }}</div></div>
+  </div>
+  {{ xpbar(p.total_xp) }}
+</section>
+
+<div class="cols">
+  <section>
+    <h2>Lift ranks and next rank-up</h2>
+    <table class="table">
+      <thead><tr><th>Lift</th><th>Rank</th><th>Next rank needs</th><th>To go</th></tr></thead>
+      <tbody>
+      {% set gaps = {} %}{% for r in closest %}{% set _ = gaps.update({r.exercise_id: r}) %}{% endfor %}
+      {% for l in lifts %}
+      <tr><td>{{ l.exercise_name }}</td><td>{{ badge(l.tier_name, l.division, 'sm') }}</td>
+        <td class="muted">{% if l.next_tier %}{{ rank_label(l.next_tier, l.next_division) }}: {{ requirement(l.next_sets, l.next_reps, l.next_weight) }}{% else %}Top rank{% endif %}</td>
+        <td>{% if gaps[l.exercise_id] %}{% set gp = gaps[l.exercise_id] %}{{ 'ready' if gp.gap <= 0 else (w(gp.gap) ~ ' ' ~ gp.unit) }}{% else %}-{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Goals</h2>
+    {% for gl in goals %}
+    <article class="card goal">
+      <div class="goal-top"><strong>{{ gl.exercise_name }}: {{ gl.target_sets }} × {{ gl.target_reps }}{% if gl.target_weight_lbs %} @ {{ w(gl.target_weight_lbs) }} lb{% endif %}</strong>{{ goal_status(gl.status) }}</div>
+      <div class="spread">
+        <div class="muted small">Due {{ gl.due_date }} · from {{ gl.coach_name }}{% if gl.message %} · {{ gl.message }}{% endif %}</div>
+        {% if gl.status == 'ACTIVE' and gl.coach_id == c.coach_id %}
+        <form method="post" action="{{ url_for('cancel_goal', cid=c.coach_id, gid=gl.goal_id) }}" style="margin:0">
+          <button class="btn small ghost">Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% else %}
+    <p class="muted">No goals sent yet.</p>
+    {% endfor %}
+
+    <form class="card goal-form" method="post" action="{{ url_for('send_goal', cid=c.coach_id, pid=p.player_id) }}">
+      <strong>Send a new goal</strong>
+      <div class="form-row">
+        <label class="grow">Lift <select name="exercise_id">{% for e in exercises %}<option value="{{ e.exercise_id }}">{{ e.exercise_name }}</option>{% endfor %}</select></label>
+        <label>Weight (lb) <input name="target_weight_lbs" type="number" step="2.5" min="0" value="0" required></label>
+      </div>
+      <div class="form-row">
+        <label>Sets <input name="target_sets" type="number" min="1" max="10" value="3" required></label>
+        <label>Reps <input name="target_reps" type="number" min="1" max="50" value="5" required></label>
+        <label>Due <input name="due_date" type="date" min="{{ today }}" required></label>
+      </div>
+      <label>Message <input name="message" placeholder="Optional note to the player" maxlength="200"></label>
+      <button class="btn small">Send goal</button>
+    </form>
+  </section>
+</div>
+
+<h2>Recent workouts</h2>
+{% for card in cards %}
+  {{ session_card(card, coach=c) }}
+{% else %}
+  <p class="muted">{{ p.username }} hasn't logged a workout yet.</p>
+{% endfor %}
+{% endblock %}

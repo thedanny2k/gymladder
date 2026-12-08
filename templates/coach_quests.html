@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Quests · Coach{% endblock %}
+{% block content %}
+<h1>Quests</h1>
+<div class="cols wide-left">
+  <section>
+    <table class="table">
+      <thead><tr><th>Quest</th><th>Target</th><th>Reward</th><th>Dates</th><th>State</th><th>Accepted</th><th>Done</th><th></th></tr></thead>
+      <tbody>
+      {% for q in quests %}
+      <tr>
+        <td><strong>{{ q.title }}</strong></td>
+        <td>{{ '{:,.0f}'.format(q.target_value) }} {{ quest_units[q.quest_type] }}</td>
+        <td>{{ q.xp_reward }} XP</td>
+        <td class="muted small">{{ q.start_date }} to {{ q.end_date }}</td>
+        <td><span class="chip {{ 'chip-active' if q.state == 'Running' else '' }}">{{ q.state }}</span></td>
+        <td>{{ q.accepted }}</td><td>{{ q.completed }}</td>
+        <td>{% if q.accepted == 0 %}
+          <form method="post" action="{{ url_for('delete_quest', cid=c.coach_id, qid=q.quest_id) }}" style="margin:0"
+                onsubmit="return confirm('Delete this quest?');"><button class="btn small ghost">Delete</button></form>
+        {% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">Quests that players have accepted can't be deleted, so nobody loses progress.</p>
+  </section>
+  <section>
+    <form class="card goal-form" method="post">
+      <strong>Create a quest</strong>
+      <label>Title <input name="title" required maxlength="100" placeholder="e.g. Leg Day Legend"></label>
+      <label>Type
+        <select name="quest_type">
+          {% for key, unit in quest_units.items() %}<option value="{{ key }}">{{ unit | capitalize }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="form-row">
+        <label>Target <input name="target_value" type="number" min="1" required></label>
+        <label>XP reward <input name="xp_reward" type="number" min="1" value="300" required></label>
+      </div>
+      <div class="form-row">
+        <label>Start <input name="start_date" type="date" value="{{ today }}" required></label>
+        <label>End <input name="end_date" type="date" required></label>
+      </div>
+      <button class="btn small">Create quest</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
