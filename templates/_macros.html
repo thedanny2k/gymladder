@@ -1,0 +1,71 @@
+{# Reusable pieces shared by several pages. #}
+
+{% macro badge(tier, division, size='') -%}
+<span class="badge {{ tier_class(tier) }} {{ size }}">{{ rank_label(tier, division) }}</span>
+{%- endmacro %}
+
+{% macro xpbar(total_xp) -%}
+<div class="xp">
+  <div class="xp-top">
+    <span>Level {{ level_for(total_xp) }}</span>
+    <span class="muted">{{ total_xp % xp_per_level }} / {{ xp_per_level }} XP to level {{ level_for(total_xp) + 1 }} · {{ total_xp }} XP total</span>
+  </div>
+  <div class="bar"><span style="width: {{ ((total_xp % xp_per_level) / xp_per_level * 100) | round(1) }}%"></span></div>
+</div>
+{%- endmacro %}
+
+{% macro progress(pct) -%}
+<div class="bar small"><span style="width: {{ pct }}%"></span></div>
+{%- endmacro %}
+
+{% macro goal_status(status) -%}
+<span class="chip chip-{{ status | lower }}">{{ status | title }}</span>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+{% if n %}<span class="stars" title="{{ n }} / 5">{% for i in range(5) %}{{ '★' if i < n else '☆' }}{% endfor %}</span>{% endif %}
+{%- endmacro %}
+
+{% macro requirement(sets, reps, weight) -%}
+{{ sets }} × {{ reps }}{% if weight and weight > 0 %} @ {{ weight }} lb{% else %} reps{% endif %}
+{%- endmacro %}
+
+{% macro session_card(card, coach=None, player=None) -%}
+{% set s = card.s %}
+<article class="card session" id="session-{{ s.session_id }}">
+  <div class="session-head">
+    <div>
+      <strong>{{ s.started_at[:10] }}</strong>
+      <span class="muted">{{ s.started_at[11:16] }}{% if s.duration_minutes %} · {{ s.duration_minutes }} min{% endif %}
+        · {{ s.set_count }} sets · {{ '{:,.0f}'.format(s.total_volume) }} lb volume</span>
+    </div>
+    <span class="xp-pill">+{{ s.xp_earned }} XP</span>
+  </div>
+  <ul class="set-groups">
+    {% for grp in card.groups %}
+    <li><span class="ex-name">{{ grp.exercise }}</span>
+      <span class="sets">{% for st in grp.sets %}<span class="set">{{ st.reps_completed }} × {{ w(st.weight_lbs) if st.weight_lbs else "BW" }}</span>{% endfor %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if s.notes %}<p class="note">“{{ s.notes }}”</p>{% endif %}
+  {% if s.coach_comment %}
+  <div class="feedback"><span class="label">Coach feedback</span> {{ stars(s.coach_rating) }}<p>{{ s.coach_comment }}</p></div>
+  {% endif %}
+  {% if coach %}
+  <form class="feedback-form" method="post" action="{{ url_for('give_feedback', cid=coach.coach_id, sid=s.session_id) }}">
+    <input name="comment" placeholder="{{ 'Update feedback' if s.coach_comment else 'Leave feedback on this session' }}" value="{{ s.coach_comment or '' }}" required>
+    <select name="rating" aria-label="Rating">
+      {% for n in range(5, 0, -1) %}<option value="{{ n }}" {{ 'selected' if s.coach_rating == n }}>{{ n }} ★</option>{% endfor %}
+    </select>
+    <button class="btn small">Save feedback</button>
+  </form>
+  {% endif %}
+  {% if player %}
+  <form method="post" action="{{ url_for('delete_session', pid=player.player_id, sid=s.session_id) }}"
+        onsubmit="return confirm('Delete this workout? Its XP is removed but ranks stay.');" style="margin-top:10px">
+    <button class="btn small danger">Delete workout</button>
+  </form>
+  {% endif %}
+</article>
+{%- endmacro %}

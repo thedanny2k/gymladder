@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GymLadder{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{{ url_for('index') }}"><span class="logo" aria-hidden="true"></span>GymLadder</a>
+    <nav class="nav">
+      {% if c is defined %}
+        <a class="{{ 'on' if active == 'roster' }}" href="{{ url_for('coach_roster', cid=c.coach_id) }}">Roster</a>
+        <a class="{{ 'on' if active == 'analytics' }}" href="{{ url_for('coach_analytics', cid=c.coach_id) }}">Analytics</a>
+        <a class="{{ 'on' if active == 'quests' }}" href="{{ url_for('coach_quests', cid=c.coach_id) }}">Quests</a>
+        <a class="{{ 'on' if active == 'ladders' }}" href="{{ url_for('coach_ladders', cid=c.coach_id) }}">Rank ladders</a>
+        <span class="who">Coach {{ c.first_name }} {{ c.last_name }}</span>
+      {% elif p is defined %}
+        <a class="{{ 'on' if active == 'profile' }}" href="{{ url_for('player_profile', pid=p.player_id) }}">Profile</a>
+        <a class="{{ 'on' if active == 'log' }}" href="{{ url_for('log_workout', pid=p.player_id) }}">Log workout</a>
+        <a class="{{ 'on' if active == 'history' }}" href="{{ url_for('history', pid=p.player_id) }}">History</a>
+        <a class="{{ 'on' if active == 'quests' }}" href="{{ url_for('quests', pid=p.player_id) }}">Quests</a>
+        <a class="{{ 'on' if active == 'leaderboard' }}" href="{{ url_for('leaderboard', pid=p.player_id) }}">Leaderboard</a>
+        <span class="who">{{ p.username }}</span>
+      {% endif %}
+      <a class="switch" href="{{ url_for('index') }}">Switch user</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+
+  {# Show SQL: the parameterized statements behind this page and the last form submission #}
+  {% set page_sql = sql_log() %}
+  <details class="sql-drawer">
+    <summary>Show SQL ({{ page_sql | length }} statement{{ '' if page_sql | length == 1 else 's' }} for this page{% if last_action_sql %}, {{ last_action_sql | length }} from your last action{% endif %})</summary>
+    <div class="sql-body">
+      {% if last_action_sql %}
+      <h3>Your last action</h3>
+      {% for sql, params in last_action_sql %}
+        <pre>{{ sql | replace('?', ' ? ') }}</pre>
+        <div class="params">{% if params %}? values → {{ params }}{% else %}no parameters{% endif %}</div>
+      {% endfor %}
+      {% endif %}
+      <h3>This page</h3>
+      {% for sql, params in page_sql %}
+        <pre>{{ sql }}</pre>
+        <div class="params">{% if params %}? values → {{ params }}{% else %}no parameters{% endif %}</div>
+      {% endfor %}
+    </div>
+  </details>
+</main>
+<footer class="wrap foot">GymLadder · CSE 111 Checkpoint 3 · Flask + SQLite3 · every user input is passed as a ? parameter</footer>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge with context %}
+{% block content %}
+<section class="hero">
+  <h1>Climb the ladder, one lift at a time.</h1>
+  <p class="muted">Every lift starts at Iron 1. Hit the weight, reps and sets for the next rank to move up, and earn XP for your profile along the way. Choose who you want to be:</p>
+</section>
+
+<h2>Players</h2>
+<div class="grid cards">
+  {% for pl in players %}
+  <a class="card pick" href="{{ url_for('player_profile', pid=pl.player_id) }}">
+    <div class="pick-top">
+      <strong>{{ pl.username }}</strong>
+      {{ badge(pl.best_tier, pl.best_division, 'sm') }}
+    </div>
+    <div class="muted small">Level {{ pl.profile_level }} · {{ '{:,}'.format(pl.total_xp) }} XP · {{ pl.sessions_logged }} sessions</div>
+    <div class="muted small">{{ pl.coach_name }} · <span class="chip {{ 'chip-achieved' if pl.activity_status == 'Active' else '' }}">{{ pl.activity_status }}</span></div>
+  </a>
+  {% endfor %}
+  <form class="card new-player" method="post" action="{{ url_for('new_player') }}">
+    <strong>New player</strong>
+    <input name="username" placeholder="username" required maxlength="30">
+    <input name="email" type="email" placeholder="email" required>
+    <input name="body_weight_lbs" type="number" step="0.1" min="1" max="999" placeholder="body weight (lb)" required>
+    <button class="btn small">Start at Iron 1</button>
+  </form>
+</div>
+
+<h2>Coaches</h2>
+<div class="grid cards">
+  {% for co in coaches %}
+  <a class="card pick" href="{{ url_for('coach_roster', cid=co.coach_id) }}">
+    <div class="pick-top"><strong>{{ co.first_name }} {{ co.last_name }}</strong><span class="chip">{{ co.specialty }}</span></div>
+    <div class="muted small">{{ co.certification }} · {{ co.roster_size }} player{{ '' if co.roster_size == 1 else 's' }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
